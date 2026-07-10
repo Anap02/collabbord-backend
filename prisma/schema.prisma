@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum CardStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+
+  boards    Board[]  @relation("BoardOwner")
+  cards     Card[]   @relation("CardAssignee")
+
+  createdAt DateTime @default(now())
+}
+
+model Board {
+  id        Int      @id @default(autoincrement())
+  title     String
+
+  ownerId   Int
+  owner     User     @relation("BoardOwner", fields: [ownerId], references: [id])
+
+  cards     Card[]
+
+  createdAt DateTime @default(now())
+}
+
+model Card {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+
+  status      CardStatus  @default(TODO)
+
+  dueDate     DateTime?
+
+  boardId      Int
+  board        Board       @relation(fields: [boardId], references: [id])
+
+  assigneeId   Int?
+  assignee     User?       @relation("CardAssignee", fields: [assigneeId], references: [id])
+
+  createdAt    DateTime    @default(now())
+}
