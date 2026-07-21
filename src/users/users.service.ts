@@ -20,4 +20,11 @@ export class UsersService {
       where: { email },
     });
   }
+
+  async findAll() {
+    return this.prisma.user.findMany({
+      select: { id: true, name: true, email: true },
+      orderBy: { name: 'asc' },
+    });
+  }
 }

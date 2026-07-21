@@ -39,6 +39,9 @@ export class CardsService {
     },
     include: {
       board: true,
+      assignee: {
+        select: { id: true, name: true, email: true },
+      },
     },
     orderBy: {
       id: "asc",
@@ -51,6 +54,12 @@ export class CardsService {
     return this.prisma.card.findUnique({
 
       where: { id },
+
+      include: {
+        assignee: {
+          select: { id: true, name: true, email: true },
+        },
+      },
 
     });
 

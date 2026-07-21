@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Post,
+  Req,
 } from '@nestjs/common';
 
 import { BoardsService } from './boards.service';
@@ -11,6 +12,7 @@ import { Param, Patch, Delete, ParseIntPipe } from '@nestjs/common';
 import { UpdateBoardDto } from './dto/update-board.dto';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import type { Request } from 'express';
 
 @UseGuards(JwtAuthGuard)
 
@@ -24,10 +26,12 @@ export class BoardsController {
   @Post()
   create(
     @Body() createBoardDto:CreateBoardDto,
+    @Req() req: Request & { user: { id: number } },
   ){
 
     return this.boardsService.create(
       createBoardDto,
+      req.user.id,
     );
 
   }

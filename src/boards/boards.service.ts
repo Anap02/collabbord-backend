@@ -8,7 +8,7 @@ export class BoardsService {
 
   constructor(private prisma: PrismaService){}
 
-  async create(createBoardDto: CreateBoardDto){
+  async create(createBoardDto: CreateBoardDto, ownerId: number){
 
     return this.prisma.board.create({
 
@@ -16,7 +16,7 @@ export class BoardsService {
 
         title:createBoardDto.title,
 
-        ownerId:1
+        ownerId,
 
       }
 
