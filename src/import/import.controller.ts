@@ -29,7 +29,7 @@ export class ImportController {
       throw new BadRequestException('Fișierul CSV este obligatoriu');
     }
 
-    const report = await this.importService.validateCsv(file.buffer);
+    const report = await this.importService.validateCsv(boardId,file.buffer);
 
     return { boardId, ...report };
   }

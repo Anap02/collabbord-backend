@@ -3,6 +3,8 @@ import { parse } from 'csv-parse/sync';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ImportCardRowDto } from './dto/import-card-row.dto';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
 export interface InvalidRow {
   row: number; 
@@ -15,12 +17,17 @@ export interface ImportReport {
   validCount: number;
   invalidCount: number;
   invalidRows: InvalidRow[];
+  jobId?: string;
 }
 
 @Injectable()
 export class ImportService {
+   constructor(
+    @InjectQueue('import')
+    private readonly importQueue: Queue,
+  ) {}
   
-  async validateCsv(fileBuffer: Buffer): Promise<ImportReport> {
+  async validateCsv(boardId: number,fileBuffer: Buffer): Promise<ImportReport> {
     const rows: Record<string, string>[] = parse(fileBuffer, {
       columns: true,
       skip_empty_lines: true,
@@ -57,11 +64,32 @@ export class ImportService {
       }
     }
 
+        if (invalidRows.length > 0) {
+      return {
+        totalRows: rows.length,
+        validCount,
+        invalidCount: invalidRows.length,
+        invalidRows,
+      };
+    }
+
+      const job = await this.importQueue.add(
+      'bulk-import',
+      {
+        boardId,
+        rows,
+      },
+      {
+        attempts: 3,
+      },
+    );
+
     return {
       totalRows: rows.length,
       validCount,
       invalidCount: invalidRows.length,
       invalidRows,
+       jobId: String(job.id),
     };
   }
 }

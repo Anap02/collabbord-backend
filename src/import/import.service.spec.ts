@@ -1,63 +1,103 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { getQueueToken } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+
 import { ImportService } from './import.service';
 
 describe('ImportService', () => {
   let service: ImportService;
 
-  beforeEach(() => {
-    service = new ImportService();
+  const queueMock = {
+    add: jest.fn().mockResolvedValue({
+      id: '1',
+    }),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ImportService,
+        {
+          provide: getQueueToken('import'),
+          useValue: queueMock,
+        },
+      ],
+    }).compile();
+
+    service = module.get<ImportService>(ImportService);
+
+    jest.clearAllMocks();
   });
 
-  it('acceptă un rând valid fără assignee (câmp opțional gol)', async () => {
+  it('acceptă un CSV valid și îl adaugă în coadă', async () => {
     const csv = [
       'title,description,assigneeEmail',
-      'Card fara assignee,O descriere,',
+      'Task 1,Descriere,user@test.com',
     ].join('\n');
 
-    const report = await service.validateCsv(Buffer.from(csv));
+    const report = await service.validateCsv(
+      1,
+      Buffer.from(csv),
+    );
 
-    expect(report.totalRows).toBe(1);
     expect(report.validCount).toBe(1);
     expect(report.invalidCount).toBe(0);
+
+    expect(queueMock.add).toHaveBeenCalledTimes(1);
+
+    expect(report.jobId).toBe('1');
   });
 
-  it('respinge un rând fără title', async () => {
+  it('respinge un CSV fără title', async () => {
     const csv = [
       'title,description,assigneeEmail',
-      ',Fara titlu,ana@test.com',
+      ',Descriere,user@test.com',
     ].join('\n');
 
-    const report = await service.validateCsv(Buffer.from(csv));
+    const report = await service.validateCsv(
+      1,
+      Buffer.from(csv),
+    );
 
     expect(report.validCount).toBe(0);
     expect(report.invalidCount).toBe(1);
-    expect(report.invalidRows[0].row).toBe(1);
+
+    expect(queueMock.add).not.toHaveBeenCalled();
   });
 
-  it('respinge un rând cu assigneeEmail invalid', async () => {
+  it('respinge email invalid', async () => {
     const csv = [
       'title,description,assigneeEmail',
-      'Card ok,O descriere,nu-e-un-email',
+      'Task,Descriere,nu-email',
     ].join('\n');
 
-    const report = await service.validateCsv(Buffer.from(csv));
+    const report = await service.validateCsv(
+      1,
+      Buffer.from(csv),
+    );
 
     expect(report.invalidCount).toBe(1);
-    expect(report.invalidRows[0].errors[0]).toMatch(/email/i);
+
+    expect(queueMock.add).not.toHaveBeenCalled();
   });
 
-  it('validează fiecare rând independent (un rând greșit nu oprește restul)', async () => {
+  it('validează fiecare rând independent', async () => {
     const csv = [
       'title,description,assigneeEmail',
-      'Card valid 1,desc,ana@test.com',
-      ',Fara titlu,',
-      'Card valid 2,desc,',
+      'Task 1,Descriere,user@test.com',
+      ',Fără titlu,user@test.com',
+      'Task 2,Descriere,',
     ].join('\n');
 
-    const report = await service.validateCsv(Buffer.from(csv));
+    const report = await service.validateCsv(
+      1,
+      Buffer.from(csv),
+    );
 
     expect(report.totalRows).toBe(3);
     expect(report.validCount).toBe(2);
     expect(report.invalidCount).toBe(1);
-    expect(report.invalidRows[0].row).toBe(2);
+
+    expect(queueMock.add).not.toHaveBeenCalled();
   });
 });

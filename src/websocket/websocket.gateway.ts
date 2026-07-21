@@ -69,4 +69,11 @@ export class WebsocketGateway
   notifyCardDeleted(boardId: number, cardId: number) {
     this.server.to(`board-${boardId}`).emit('cardDeleted', { id: cardId });
   }
+
+  notifyImportProgress(boardId: number,progress: number,) {  
+    this.server.to(`board-${boardId}`).emit('importProgress', {progress, });
+  }
+
+  
+  
 }
