@@ -8,9 +8,10 @@ import { BoardsModule } from './boards/boards.module';
 import { CardsModule } from './cards/cards.module';
 import { WebsocketModule } from './websocket/websocket.module';
 import { QueueModule } from './queue/queue.module';
+import { ImportModule } from './import/import.module';
 
 @Module({
-  imports: [UsersModule, PrismaModule, AuthModule, BoardsModule, CardsModule, WebsocketModule, QueueModule],
+  imports: [UsersModule, PrismaModule, AuthModule, BoardsModule, CardsModule, WebsocketModule, QueueModule, ImportModule],
   controllers: [AppController],
   providers: [AppService],
 })

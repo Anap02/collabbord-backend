@@ -3,10 +3,12 @@ import {
   WebSocketServer,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  SubscribeMessage,
+  MessageBody,
+  ConnectedSocket,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
-
 
 @WebSocketGateway({
   cors: {
@@ -14,8 +16,6 @@ import { JwtService } from '@nestjs/jwt';
     credentials: true,
   },
 })
-
-
 export class WebsocketGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
@@ -34,14 +34,10 @@ export class WebsocketGateway
       }
 
       const payload = await this.jwtService.verifyAsync(token, {
-  secret: process.env.JWT_SECRET,
-});
+        secret: process.env.JWT_SECRET,
+      });
 
-console.log("Client autentificat:", payload);
-
-      console.log(
-        `Client autentificat: ${payload.email}`,
-      );
+      console.log(`Client autentificat: ${payload.email}`);
     } catch (error) {
       console.log(error);
       client.disconnect();
@@ -50,5 +46,27 @@ console.log("Client autentificat:", payload);
 
   handleDisconnect(client: Socket) {
     console.log(`Client deconectat: ${client.id}`);
+  }
+
+  
+  @SubscribeMessage('joinBoard')
+  handleJoinBoard(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() boardId: number,
+  ) {
+    client.join(`board-${boardId}`);
+  }
+
+  
+  notifyCardCreated(boardId: number, card: unknown) {
+    this.server.to(`board-${boardId}`).emit('cardCreated', card);
+  }
+
+  notifyCardUpdated(boardId: number, card: unknown) {
+    this.server.to(`board-${boardId}`).emit('cardUpdated', card);
+  }
+
+  notifyCardDeleted(boardId: number, cardId: number) {
+    this.server.to(`board-${boardId}`).emit('cardDeleted', { id: cardId });
   }
 }

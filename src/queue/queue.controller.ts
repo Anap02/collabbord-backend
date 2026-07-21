@@ -16,8 +16,7 @@ import { QueueService } from './queue.service';
 export class QueueController {
   constructor(private readonly queueService: QueueService) {}
 
-  // POST /queue/test  { "message": "hello" }
-  // Enqueues a job on the 'test' BullMQ queue backed by Redis.
+ 
   @Post()
   async enqueue(@Body('message') message: string) {
     if (!message) {
@@ -27,8 +26,7 @@ export class QueueController {
     return this.queueService.addTestJob(message);
   }
 
-  // GET /queue/test/:jobId
-  // Lets you watch a job go pending -> active -> completed.
+  
   @Get(':jobId')
   async status(@Param('jobId') jobId: string) {
     const status = await this.queueService.getJobStatus(jobId);
