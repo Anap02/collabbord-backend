@@ -35,8 +35,7 @@ describe('CollabBoard flows (e2e)', () => {
   });
 
   afterAll(async () => {
-    // Delete children before parents (cards -> outbox is FK-free so no
-    // ordering needed there; boards -> users last).
+
     await prisma.card.deleteMany({ where: { boardId: { in: createdBoardIds } } });
     await prisma.board.deleteMany({ where: { id: { in: createdBoardIds } } });
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
@@ -104,7 +103,6 @@ describe('CollabBoard flows (e2e)', () => {
 
     createdBoardIds.push(boardRes.body.id);
 
-    // Card fara assignee -> schimbarea statusului nu trebuie sa scrie in outbox.
     const cardNoAssignee = await request(app.getHttpServer())
       .post('/cards')
       .set('Authorization', `Bearer ${token}`)
@@ -118,12 +116,10 @@ describe('CollabBoard flows (e2e)', () => {
       .expect(200);
 
     const outboxForCardWithoutAssignee = await prisma.outboxEvent.findMany({
-      where: { payload: { path: ['cardId'], equals: cardNoAssignee.body.id } },
+      where: { payload: { path: '$.cardId', equals: cardNoAssignee.body.id } },
     });
     expect(outboxForCardWithoutAssignee).toHaveLength(0);
 
-    // Card CU assignee -> schimbarea statusului trebuie sa scrie exact un
-    // eveniment in outbox.
     const cardWithAssignee = await request(app.getHttpServer())
       .post('/cards')
       .set('Authorization', `Bearer ${token}`)
@@ -142,7 +138,7 @@ describe('CollabBoard flows (e2e)', () => {
       .expect(200);
 
     const outboxForCardWithAssignee = await prisma.outboxEvent.findMany({
-      where: { payload: { path: ['cardId'], equals: cardWithAssignee.body.id } },
+      where: { payload: { path: '$.cardId', equals: cardWithAssignee.body.id } },
     });
     expect(outboxForCardWithAssignee).toHaveLength(1);
     expect(outboxForCardWithAssignee[0].status).toBe('PENDING');

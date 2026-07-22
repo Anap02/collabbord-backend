@@ -27,4 +27,11 @@ export class UsersService {
       orderBy: { name: 'asc' },
     });
   }
+
+   async findById(id: number) {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, name: true, email: true },
+    });
+  }
 }

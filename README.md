@@ -1,98 +1,55 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+CollabBoard
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+CollabBoard este un board de task-uri colaborativ, stil mini-Trello. Mai mulți useri pot lucra simultan pe același board, iar orice schimbare (card nou, editare, schimbare de status) apare instant la toată lumea, prin WebSocket — fără refresh, fără polling.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Proiect realizat ca parte a unui internship, cu accent pe: autentificare JWT, CRUD validat, actualizări live, import în masă (CSV) cu progres live, sincronizare cu GitHub Issues (idempotentă), notificări prin email (pattern outbox) și procesare asincronă prin cozi (BullMQ + Redis, cu retry și dead-letter queue).
 
-## Description
+Arhitectură pe scurt:
+Backend: NestJS (TypeScript), cu module separate pentru auth, boards, cards, websocket, import, github (sincronizare), notifications și queue.
+Frontend: React (Vite), cu un client Socket.IO care se conectează autentificat și ține board-ul curent sincronizat live.
+Bază de date: Prisma ORM peste MySQL .
+Coadă / broker: Redis + BullMQ, cu cozi separate pentru import CSV și sincronizare GitHub, fiecare cu propria coadă de dead-letter.
+Entități principale: User, Board, Card (cu status: TODO / IN_PROGRESS / DONE), ImportJob, InboxEvent (pentru sincronizarea din GitHub) și OutboxEvent (pentru emailuri).
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Cerințe preliminare:
 
-## Project setup
+Ai nevoie, instalate local, de:
+ - Node.js 20+ și npm
+ - Redis (rulează local, pe portul implicit 6379) — necesar pentru BullMQ
+ - O bază de date MySQL accesibilă 
+ - Un cont SendGrid (sau alt provider de email) dacă vrei să testezi trimiterea reală de emailuri
+ - Opțional, un token GitHub (personal access token)
 
-```bash
-$ npm install
-```
+Instalare
 
-## Compile and run the project
+Clonează repo-ul și instalează dependențele pentru backend și frontend separat:
+-git clone <url-repo>
+-cd CollabBoard
 
-```bash
-# development
-$ npm run start
+-cd backend
+-npm install
 
-# watch mode
-$ npm run start:dev
+-cd ../frontend
+-npm install
 
-# production mode
-$ npm run start:prod
-```
+Rulare:
+1. Pornește Redis (dacă nu rulează deja): redis-server
+2. Aplică migrațiile Prisma și generează clientul: 
+cd backend
+npx prisma migrate deploy
+npx prisma generate
+3. Pornește backend-ul:
+npm run start:dev 
+ - Backend-ul pornește pe http://localhost:3000.
+4. Pornește frontend-ul, într-un terminal separat:
+cd frontend
+npm run dev
+- Frontend-ul pornește pe http://localhost:5173.
+5. Deschide aplicația în browser la http:/localhost:5173, creează un cont (register) și autentifică-te.
 
-## Run tests
-
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Testare:
+ - Testele unitare: npm run test:all
+ - Real-time: deschide aceeași aplicație în două tab-uri/browsere diferite, autentificat cu useri diferiți, pe același board — creează/editează un card într-un tab și vezi update-ul instant în celălalt.
+ - Import bulk CSV: din pagina board-ului, încarcă un fișier CSV cu coloanele title, description, assigneeEmail (sute de rânduri) — vei vedea o bară de progres live, alimentată prin WebSocket, nu un simplu "loading".
+ - Sincronizare GitHub: poller-ul rulează automat o dată pe minut (@Cron(CronExpression.EVERY_MINUTE)), dar poate fi declanșat manual și prin POST /github-sync/run (necesită JWT). Rulează-l de două ori consecutiv și verifică în GET /github-sync/inbox-events sau direct pe board că nu apar carduri duplicate.
+ - Email la schimbare status: schimbă statusul sau titlul unui card care are un assignee — assignee-ul va primi un email real prin SendGrid. Editează doar descrierea sau schimbă statusul unui card fără assignee — nu se trimite niciun email.

@@ -1,4 +1,4 @@
-import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
+import { Processor, OnWorkerEvent, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 
@@ -128,17 +128,24 @@ export class ImportProcessor extends WorkerHost {
         },
       });
 
-      await this.failedQueue.add('failed-import', {
-        originalJobId: job.id,
-        boardId,
-        rows,
-        reason:
-          error instanceof Error
-            ? error.message
-            : 'Unknown error',
-      });
-
       throw error;
     }
   }
+
+  @OnWorkerEvent('failed')
+async onFailed(job: Job<ImportJobData>, error: Error) {
+  const attemptsMade = job.attemptsMade;
+  const maxAttempts = job.opts.attempts ?? 1;
+
+  if (attemptsMade < maxAttempts) {
+    return;
+  }
+
+  await this.failedQueue.add('failed-import', {
+    originalJobId: job.id,
+    boardId: job.data.boardId,
+    rows: job.data.rows,
+    reason: error.message,
+  });
+}
 }

@@ -11,8 +11,7 @@ describe('AuthService', () => {
   let jwtService: Pick<JwtService, 'sign'>;
 
   beforeEach(async () => {
-    // Fake implementations injected instead of the real UsersService/JwtService,
-    // so the test never touches a real database or signs a real token.
+   
     usersService = {
       findByEmail: jest.fn(),
       create: jest.fn(),
@@ -70,16 +69,15 @@ describe('AuthService', () => {
         password: 'parola123',
       });
 
-      // Parola trimisă către usersService.create trebuie să fie hash-uită,
-      // nu parola în clar.
+      
       const createArg = (usersService.create as jest.Mock).mock.calls[0][0];
       expect(createArg.password).not.toBe('parola123');
       expect(await bcrypt.compare('parola123', createArg.password)).toBe(
         true,
       );
 
-      // Răspunsul către client nu trebuie să conțină parola.
-      expect(result).toEqual({ id: 1, name: 'Ana', email: 'ana@test.com' });
+      
+      expect(result).toEqual({ id: 1, name: 'Ana', email: 'anapirvu687@gmail.com' });
       expect((result as any).password).toBeUndefined();
     });
   });

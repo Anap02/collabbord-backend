@@ -12,7 +12,7 @@ describe('EmailService', () => {
   it('trimite un request corect catre SendGrid', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true }) as any;
 
-    await service.send('ana@test.com', 'Subiect', 'Continut');
+    await service.send('anapirvu687@gmail.com', 'Subiect', 'Continut');
 
     expect(global.fetch).toHaveBeenCalledWith(
       'https://api.sendgrid.com/v3/mail/send',
@@ -23,7 +23,7 @@ describe('EmailService', () => {
     );
 
     const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
-    expect(body.personalizations[0].to[0].email).toBe('ana@test.com');
+    expect(body.personalizations[0].to[0].email).toBe('anapirvu687@gmail.com');
     expect(body.subject).toBe('Subiect');
   });
 
@@ -34,12 +34,12 @@ describe('EmailService', () => {
       text: () => Promise.resolve('Unauthorized'),
     }) as any;
 
-    await expect(service.send('ana@test.com', 'S', 'C')).rejects.toThrow(/401/);
+    await expect(service.send('anapirvu687@gmail.com', 'S', 'C')).rejects.toThrow(/401/);
   });
 
   it('arunca eroare daca lipsesc variabilele de mediu', async () => {
     delete process.env.SENDGRID_API_KEY;
 
-    await expect(service.send('ana@test.com', 'S', 'C')).rejects.toThrow(/SENDGRID_API_KEY/);
+    await expect(service.send('anapirvu687@gmail.com', 'S', 'C')).rejects.toThrow(/SENDGRID_API_KEY/);
   });
 });

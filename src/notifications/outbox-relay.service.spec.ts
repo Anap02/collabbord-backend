@@ -8,7 +8,7 @@ describe('OutboxRelayService', () => {
   const payload = {
     cardId: 1,
     boardId: 10,
-    assigneeEmail: 'ana@test.com',
+    assigneeEmail: 'anapirvu687@gmail.com',
     assigneeName: 'Ana',
     statusChanged: true,
     titleChanged: false,
@@ -32,7 +32,7 @@ describe('OutboxRelayService', () => {
     await service.relayPendingEvents();
 
     expect(emailService.send).toHaveBeenCalledWith(
-      'ana@test.com',
+      'anapirvu687@gmail.com',
       expect.stringContaining('Card X'),
       expect.stringContaining('TODO -> DONE'),
     );

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-
+import { PrismaService } from '../prisma/prisma.service';
 import { ImportService } from './import.service';
 
 describe('ImportService', () => {
@@ -13,6 +13,13 @@ describe('ImportService', () => {
     }),
   };
 
+  const prismaMock = {
+  importJob: {
+    create: jest.fn().mockResolvedValue({
+      id: 1,
+    }),
+  },
+};
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -20,6 +27,10 @@ describe('ImportService', () => {
         {
           provide: getQueueToken('import'),
           useValue: queueMock,
+        },
+        {
+          provide: PrismaService,
+          useValue: prismaMock,
         },
       ],
     }).compile();
