@@ -1,15 +1,20 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
+import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
+import { Job, Queue } from 'bullmq';
+
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
-import { CardStatus } from '@prisma/client';
 import { WebsocketGateway } from '../websocket/websocket.gateway';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+
+import {
+  CardStatus,
+  ImportJobStatus,
+} from '@prisma/client';
 
 interface ImportJobData {
   boardId: number;
+  importJobId: number;
+
   rows: {
     title: string;
     description?: string;
@@ -24,71 +29,116 @@ export class ImportProcessor extends WorkerHost {
     private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
     private readonly websocketGateway: WebsocketGateway,
-    @InjectQueue('import-failed') private readonly failedQueue: Queue,
+
+    @InjectQueue('import-failed')
+    private readonly failedQueue: Queue,
   ) {
     super();
   }
 
   async process(job: Job<ImportJobData>) {
+    const {
+      boardId,
+      rows,
+      importJobId,
+    } = job.data;
+
     try {
-    const { boardId, rows } = job.data;
+      await this.prisma.importJob.update({
+        where: {
+          id: importJobId,
+        },
+        data: {
+          status: ImportJobStatus.RUNNING,
+        },
+      });
 
-    const batchSize = 10;
+      const batchSize = 10;
 
-    for (let i = 0; i < rows.length; i += batchSize) {
-      const batch = rows.slice(i, i + batchSize);
+      for (let i = 0; i < rows.length; i += batchSize) {
+        const batch = rows.slice(i, i + batchSize);
 
-      for (const row of batch) {
-        let assigneeId: number | undefined;
+        for (const row of batch) {
+          let assigneeId: number | undefined;
 
-        if (row.assigneeEmail) {
-          const user = await this.usersService.findByEmail(
-            row.assigneeEmail,
-          );
+          if (row.assigneeEmail) {
+            const user = await this.usersService.findByEmail(
+              row.assigneeEmail,
+            );
 
-          if (user) {
-            assigneeId = user.id;
+            if (user) {
+              assigneeId = user.id;
+            }
           }
+
+          await this.prisma.card.create({
+            data: {
+              title: row.title,
+              description: row.description,
+              boardId,
+              assigneeId,
+              status: CardStatus.TODO,
+            },
+          });
         }
 
-        await this.prisma.card.create({
+        const progress = Math.round(
+          ((i + batch.length) / rows.length) * 100,
+        );
+
+        await job.updateProgress(progress);
+
+        await this.prisma.importJob.update({
+          where: {
+            id: importJobId,
+          },
           data: {
-            title: row.title,
-            description: row.description,
-            boardId,
-            assigneeId,
-            status: CardStatus.TODO,
+            progress,
+            importedRows: i + batch.length,
           },
         });
+
+        this.websocketGateway.notifyImportProgress(
+          boardId,
+          progress,
+        );
       }
 
-      const progress = Math.round(
-        ((i + batch.length) / rows.length) * 100,
-      );
-
-      await job.updateProgress(progress);
-
-      this.websocketGateway.notifyImportProgress(boardId, progress);
-    }
-
-    return {
-      imported: rows.length,
-    };
-  } catch (error) {
-    await this.failedQueue.add(
-        'failed-import',
-        {
-          originalJobId: job.id,
-          boardId: job.data.boardId,
-          rows: job.data.rows,
-          reason:
-            error instanceof Error
-              ? error.message
-              : 'Unknown error',
+      await this.prisma.importJob.update({
+        where: {
+          id: importJobId,
         },
-      );
+        data: {
+          status: ImportJobStatus.COMPLETED,
+          progress: 100,
+          importedRows: rows.length,
+        },
+      });
+
+      return {
+        imported: rows.length,
+      };
+    } catch (error) {
+      await this.prisma.importJob.update({
+        where: {
+          id: importJobId,
+        },
+        data: {
+          status: ImportJobStatus.FAILED,
+        },
+      });
+
+      await this.failedQueue.add('failed-import', {
+        originalJobId: job.id,
+        boardId,
+        rows,
+        reason:
+          error instanceof Error
+            ? error.message
+            : 'Unknown error',
+      });
 
       throw error;
+    }
   }
-}
 }

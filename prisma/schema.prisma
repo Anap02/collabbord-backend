@@ -18,6 +18,25 @@ enum CardStatus {
   DONE
 }
 
+enum ImportJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum InboxEventStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum OutboxEventStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
@@ -38,8 +57,59 @@ model Board {
   owner     User     @relation("BoardOwner", fields: [ownerId], references: [id])
 
   cards     Card[]
+  inboxEvents InboxEvent[]
+  importJobs ImportJob[]
 
   createdAt DateTime @default(now())
+}
+
+model ImportJob {
+  id Int @id @default(autoincrement())
+
+  boardId Int
+  board Board @relation(fields: [boardId], references: [id])
+
+  status ImportJobStatus @default(PENDING)
+
+  totalRows Int
+  importedRows Int @default(0)
+
+  progress Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InboxEvent {
+  id          Int              @id @default(autoincrement())
+
+  source      String          
+  externalId  String           
+  payload     Json            
+
+  status      InboxEventStatus @default(PENDING)
+
+  boardId     Int
+  board       Board            @relation(fields: [boardId], references: [id])
+
+  receivedAt  DateTime         @default(now())
+  processedAt DateTime?
+
+  @@unique([source, externalId, boardId])
+}
+
+model OutboxEvent {
+  id           Int               @id @default(autoincrement())
+
+  type         String            
+  payload      Json             
+
+  status       OutboxEventStatus @default(PENDING)
+  attempts     Int               @default(0)
+  errorMessage String?
+
+  createdAt    DateTime          @default(now())
+  sentAt       DateTime?
 }
 
 model Card {
@@ -56,6 +126,6 @@ model Card {
 
   assigneeId   Int?
   assignee     User?       @relation("CardAssignee", fields: [assigneeId], references: [id])
-
+  externalRef String? @unique
   createdAt    DateTime    @default(now())
 }

@@ -1,0 +1,16 @@
+-- CreateTable
+CREATE TABLE `ImportJob` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `boardId` INTEGER NOT NULL,
+    `status` ENUM('PENDING', 'RUNNING', 'COMPLETED', 'FAILED') NOT NULL DEFAULT 'PENDING',
+    `totalRows` INTEGER NOT NULL,
+    `importedRows` INTEGER NOT NULL DEFAULT 0,
+    `progress` INTEGER NOT NULL DEFAULT 0,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- AddForeignKey
+ALTER TABLE `ImportJob` ADD CONSTRAINT `ImportJob_boardId_fkey` FOREIGN KEY (`boardId`) REFERENCES `Board`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

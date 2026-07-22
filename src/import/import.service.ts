@@ -5,6 +5,8 @@ import { validate } from 'class-validator';
 import { ImportCardRowDto } from './dto/import-card-row.dto';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { PrismaService } from '../prisma/prisma.service';
+import { ImportJobStatus } from '@prisma/client';
 
 export interface InvalidRow {
   row: number; 
@@ -25,6 +27,7 @@ export class ImportService {
    constructor(
     @InjectQueue('import')
     private readonly importQueue: Queue,
+    private readonly prisma: PrismaService,
   ) {}
   
   async validateCsv(boardId: number,fileBuffer: Buffer): Promise<ImportReport> {
@@ -73,11 +76,20 @@ export class ImportService {
       };
     }
 
+       const importJob = await this.prisma.importJob.create({
+         data: {
+         boardId,
+         status: ImportJobStatus.PENDING,
+         totalRows: rows.length,
+       },
+});
+
       const job = await this.importQueue.add(
       'bulk-import',
       {
         boardId,
         rows,
+        importJobId: importJob.id,
       },
       {
         attempts: 3,
